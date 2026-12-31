@@ -15,16 +15,16 @@ for (const patch of patches) {
   const manifestPath = resolve(root, 'node_modules', patch.name, 'package.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const minimatch = JSON.parse(readFileSync(resolve(root, 'node_modules/minimatch/package.json'), 'utf8'));
-  if (manifest.version !== patch.version || minimatch.version !== '11.0.15') {
+  if (manifest.version !== patch.version || minimatch.version !== '11.0.31') {
     throw new Error(`Unreviewed bundle versions for ${patch.name}; review the pinned dependency tree before packing`);
   }
   const current = manifest.dependencies?.minimatch;
-  if (current !== patch.from && current !== '^11.0.15') {
+  if (current !== patch.from && current !== '^11.0.31') {
     throw new Error(`Unreviewed minimatch contract in ${patch.name}: ${current}`);
   }
-  manifest.dependencies.minimatch = '^11.0.15';
+  manifest.dependencies.minimatch = '^11.0.31';
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  applied.push({ package: patch.name, version: patch.version, dependency: 'minimatch', originalRange: patch.from, bundledRange: '^11.0.15' });
+  applied.push({ package: patch.name, version: patch.version, dependency: 'minimatch', originalRange: patch.from, bundledRange: '^11.0.31' });
 }
 const metadata = {
   formatVersion: 1,

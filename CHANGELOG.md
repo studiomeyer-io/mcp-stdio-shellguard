@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Pin the reviewed minimatch 11.0.15 bundle and refresh the matching license records.
+- Pin the reviewed minimatch 11.0.31 bundle and refresh the matching license records.
 
 ## [0.1.3] - 2026-11-01
 
