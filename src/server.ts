@@ -27,6 +27,7 @@ import { guardSpawn } from "./guard/spawn.js";
 import { deriveTrustTier } from "./guard/tier.js";
 import { resolveLimits, probeCgroupV2 } from "./guard/sandbox.js";
 import type { SandboxStatus } from "./guard/sandbox.js";
+import { isMainModule } from "./is-main.js";
 import { scanPath } from "./audit/scanner.js";
 import { renderReport, type ReportFormat } from "./audit/report.js";
 import {
@@ -387,13 +388,7 @@ export function createServer(state: ServerState = makeState()): Server {
 // Entry-point
 // ---------------------------------------------------------------------------
 
-const isMainModule =
-  typeof process !== "undefined" &&
-  Array.isArray(process.argv) &&
-  process.argv[1] !== undefined &&
-  /server\.[mc]?js$/.test(process.argv[1]);
-
-if (isMainModule) {
+if (isMainModule(import.meta.url)) {
   const server = createServer();
   const transport = new StdioServerTransport();
   server.connect(transport).catch((err: unknown) => {
