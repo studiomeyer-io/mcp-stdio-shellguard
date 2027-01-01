@@ -13,6 +13,8 @@ const require = createRequire(join(installed, 'package.json'));
 const candidate = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')).version;
 const fixture = resolve(consumer, 'fixture');
 mkdirSync(fixture, { recursive: true });
+// Start commands through the link npm creates, as npx and MCP clients do.
+const command = bin => join(consumer, 'node_modules/.bin', bin);
 if (name === 'mcp-spec-migrator' || name === 'mcp-stateless-migrator') {
   assert.equal(execFileSync(process.execPath, [join(installed, 'dist/cli.js'), '--version'], { cwd: consumer, encoding: 'utf8' }).trim(), candidate, 'installed CLI candidate version');
   const { Project } = require('ts-morph');
@@ -25,7 +27,7 @@ if (name === 'mcp-spec-migrator' || name === 'mcp-stateless-migrator') {
   assert.equal(typeof JSON.parse(report), 'object');
   console.log('installed AST/glob and actual migration CLI passed');
 } else if (name === 'mcp-stdio-shellguard') {
-  assert.equal(execFileSync(process.execPath, [join(installed, 'dist/cli.js'), '--version'], { cwd: consumer, encoding: 'utf8' }).trim(), candidate, 'installed CLI candidate version');
+  assert.equal(execFileSync(command('mcp-shellguard-audit'), ['--version'], { cwd: consumer, encoding: 'utf8' }).trim(), candidate, 'installed CLI candidate version');
   writeFileSync(join(fixture, 'unsafe.ts'), "import { exec as run } from 'node:child_process';\nconst input: string = process.argv[2]!;\nrun(input);\n");
   writeFileSync(join(fixture, 'component.tsx'), 'export const View = () => <div />;');
   const { scanPath } = await import(pathToFileURL(join(installed, 'dist/audit/scanner.js')));
@@ -36,18 +38,20 @@ if (name === 'mcp-spec-migrator' || name === 'mcp-stateless-migrator') {
   const sdk = require.resolve('@modelcontextprotocol/sdk/client/index.js').replace('/dist/cjs/', '/dist/esm/');
   const { Client } = await import(pathToFileURL(sdk));
   const { StdioClientTransport } = await import(pathToFileURL(sdk.replace('/client/index.js', '/client/stdio.js')));
-  const client = new Client({ name: 'packed-consumer-check', version: '1.0.0' });
-  const transport = new StdioClientTransport({ command: process.execPath, args: [join(installed, 'dist/server.js')], cwd: consumer, env: { PATH: process.env.PATH }, stderr: 'pipe' });
-  try {
-    await client.connect(transport);
-    assert.equal(client.getServerVersion().version, candidate, 'installed MCP initialize candidate version');
-    const { tools } = await client.listTools();
-    assert.equal(tools.length, 8);
-    for (const tool of tools) assert.ok(Object.keys(tool.inputSchema.properties ?? {}).length > 0);
-    const exec = tools.find(tool => tool.name === 'guard_exec');
-    assert.equal(exec.inputSchema.properties.env.additionalProperties.type, 'string');
-    console.log('installed TS/TSX scanner, alias detection and eight stdio schemas passed');
-  } finally { await client.close(); }
+  for (const bin of ['mcp-stdio-shellguard', 'mcp-stdio-shellguard-demo']) {
+    const client = new Client({ name: 'packed-consumer-check', version: '1.0.0' });
+    const transport = new StdioClientTransport({ command: command(bin), cwd: consumer, env: { PATH: process.env.PATH }, stderr: 'pipe' });
+    try {
+      await client.connect(transport);
+      assert.equal(client.getServerVersion().version, candidate, 'installed MCP initialize candidate version');
+      const { tools } = await client.listTools();
+      assert.equal(tools.length, 8);
+      for (const tool of tools) assert.ok(Object.keys(tool.inputSchema.properties ?? {}).length > 0);
+      const exec = tools.find(tool => tool.name === 'guard_exec');
+      assert.equal(exec.inputSchema.properties.env.additionalProperties.type, 'string');
+    } finally { await client.close(); }
+  }
+  console.log('installed TS/TSX scanner, alias detection and eight stdio schemas passed');
 } else if (name === 'mcp-personal-suite') {
   const { google } = require('googleapis');
   let requests = 0;

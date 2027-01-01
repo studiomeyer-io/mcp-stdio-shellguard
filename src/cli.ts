@@ -16,6 +16,7 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Command } from "commander";
+import { isMainModule } from "./is-main.js";
 import { scanPath, relativiseFindings } from "./audit/scanner.js";
 import { renderReport, type ReportFormat } from "./audit/report.js";
 import type { AuditSeverity } from "./audit/patterns.js";
@@ -161,13 +162,7 @@ export async function runCli(opts: CliRunOptions): Promise<number> {
   return exitCode;
 }
 
-const isMainModule =
-  typeof process !== "undefined" &&
-  Array.isArray(process.argv) &&
-  process.argv[1] !== undefined &&
-  /cli\.[mc]?js$/.test(process.argv[1]);
-
-if (isMainModule) {
+if (isMainModule(import.meta.url)) {
   runCli({
     argv: process.argv.slice(2),
     cwd: process.cwd(),
