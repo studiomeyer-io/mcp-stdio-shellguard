@@ -38,7 +38,7 @@ npx -y -p mcp-stdio-shellguard mcp-shellguard-audit scan ./src
 
 ## Package contents and maintenance
 
-Version 0.1.4 includes the dependency bundle described below.
+Version 0.1.5 includes the dependency bundle described below.
 
 The package ships @typescript-eslint/typescript-estree plus TypeScript and the required parser dependency closure through bundledDependencies. A root-only npm override does not constrain an installed package's dependency tree; the included closure carries the checked versions to consumers. The bundle preparation checks @typescript-eslint/typescript-estree 8.72.1 and minimatch 11.0.31, then changes only the parser manifest dependency range from minimatch ^10.2.2 to ^11.0.31. Third-party source files and package version numbers are unchanged. The AST audit calls typescript-estree.parse directly, with TypeScript included explicitly to satisfy the parser dependency tree; no ESLint runtime is required.
 
